@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { OrthancApi } from './orthancApi';
 
 test('PACS-01 - Orthanc Health Check', async({request}) => {
-    const response = await request.get('http://localhost:8042/system', {
-        headers: {
-            Authorization: 'Basic ' + Buffer.from('admin:admin123').toString('base64'),
-        },
-    });
 
+    const orthancApi = new OrthancApi(request);
+    const response = await orthancApi.getSystemInfo();
+    
     expect(response.ok()).toBeTruthy();
 
     const body = await response.json();
