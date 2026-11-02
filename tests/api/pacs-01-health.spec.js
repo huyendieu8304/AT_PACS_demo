@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { OrthancApi } from './orthancApi';
+import { OrthancApi } from '../../api/orthancApi.js'
 
 test('PACS-01 - Orthanc Health Check', async({request}) => {
 

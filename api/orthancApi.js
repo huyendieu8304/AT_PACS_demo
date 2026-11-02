@@ -4,6 +4,8 @@ export class OrthancApi {
         this.baseUrl = 'http://localhost:8042';
         this.headers = {
             Authorization : 'Basic ' + Buffer.from('admin:admin123').toString('base64'),
+            //Buffer.from('admin:admin123'): Chuyển chuỗi tài khoản:mật khẩu admin:admin123 thành một vùng nhớ dữ liệu nhị phân (Buffer).
+            // .toString('base64'): Chuyển vùng nhớ dữ liệu nhị phân đó sang định dạng chuỗi Mã hóa Base64.
         };
     }
 
