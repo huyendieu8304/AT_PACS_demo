@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { OrthancPage } from '../../pages/orthancPage';
 
 test.use({
     httpCredentials: {
@@ -8,7 +9,10 @@ test.use({
 });
 
 test ('PACS-03 - Valid Authentication', async ({page}) => {
-    await page.goto('http://localhost:8042/ui/app/');
+    const orthancPage = new OrthancPage(page);
 
-    await expect(page).toHaveURL(/\/ui\/app/); //regex: contain /ui/app
+    await orthancPage.open();
+
+    await orthancPage.verifyExplorerDisplayed();
+
 });
