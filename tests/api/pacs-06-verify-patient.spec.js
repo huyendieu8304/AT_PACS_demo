@@ -58,4 +58,23 @@ test('PACS-06 - Verify patient', async ({request}) => {
     console.log('Verified Study:', expectedStudy);
     expect(expectedStudy).not.toBeNull();
     expect(expectedStudy?.MainDicomTags?.StudyDescription).toBe('e+1');
+
+    //get Series IDs
+    const seriesIds = expectedStudy?.Series;
+
+    //verify modality
+    let foundCT = null;
+    for (const seriesId of seriesIds) {
+        const seriesResponse = await orthancApi.getSeries(seriesId);
+        expect(seriesResponse.status()).toBe(200);
+
+        const series = await seriesResponse.json();
+
+        if (series?.MainDicomTags?.Modality === 'CT'){
+            foundCT = true;
+            break;
+        }
+    }
+
+    expect(foundCT).toBe(true);
 })

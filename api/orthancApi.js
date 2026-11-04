@@ -50,4 +50,10 @@ export class OrthancApi {
             headers: this.headers,
         })
     }
+
+    async getSeries(orthancSeriesId){
+        return await this.request.get(`${this.baseUrl}/series/${orthancSeriesId}`, {
+            headers: this.headers,
+        })
+    }
 }
