@@ -19,7 +19,7 @@ test('PACS-06 - Verify patient', async ({request}) => {
         expect(patientResponse.status()).toBe(200);
 
         const patient = await patientResponse.json();
-        console.log(patient);
+        // console.log(patient);
 
         if (patient.MainDicomTags?.PatientID === '1CT1') {
             expectedPatient = patient;
@@ -34,4 +34,28 @@ test('PACS-06 - Verify patient', async ({request}) => {
     expect(expectedPatient?.MainDicomTags?.PatientID).toBe('1CT1');
     expect(expectedPatient?.MainDicomTags?.PatientName).toBe('CompressedSamples^CT1');
 
+
+    //get Study IDs belonging to patient
+    const studyIds = expectedPatient.Studies;
+
+    expect(studyIds.length).toBeGreaterThan(0);
+
+    //find expected study
+    let expectedStudy = null;
+    for (const studyId of studyIds) {
+        const studyResponse = await orthancApi.getStudy(studyId);
+        expect(studyResponse.status()).toBe(200);
+        const study = await studyResponse.json();
+        // console.log(study);
+
+        if (study.MainDicomTags?.StudyDescription === 'e+1') {
+            expectedStudy = study;
+            break;
+        }
+    }
+
+    //Verify study
+    console.log('Verified Study:', expectedStudy);
+    expect(expectedStudy).not.toBeNull();
+    expect(expectedStudy?.MainDicomTags?.StudyDescription).toBe('e+1');
 })
