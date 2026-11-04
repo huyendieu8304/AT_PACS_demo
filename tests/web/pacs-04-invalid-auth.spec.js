@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test';
+import {OrthancPage} from "../../pages/orthancPage";
 
 test.use({
     httpCredentials: {
@@ -7,10 +8,8 @@ test.use({
     }
 });
 
-test('PACS04 - Invalid Authentication', async ({request}) => {
-    const response = await request.get('http://localhost:8042/system', {
-        failOnStatusCode: false,
-    });
+test('PACS04 - Invalid Authentication', async ({page}) => {
+    const orthancPage = new OrthancPage(page);
 
-    expect(response.status()).toBe(401);
+    await orthancPage.accessDenied();
 });

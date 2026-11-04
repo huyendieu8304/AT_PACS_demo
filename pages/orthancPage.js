@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import {request} from "node:http";
 export class OrthancPage {
     constructor(page) {
         this.page = page;
@@ -15,5 +16,14 @@ export class OrthancPage {
         await expect(
             this.page.getByText('All local Studies ')
         ).toBeVisible();
+    }
+
+    async accessDenied() {
+        const response = await this.page.goto(this.baseUrl, {
+            waitUntil: 'domcontentloaded',
+        });
+
+        expect(response).not.toBeNull();
+        expect(response.status()).toBe(401);
     }
 }
