@@ -14,4 +14,20 @@ export class OrthancApi {
             headers: this.headers,
         })
     }
+
+    async uploadDicom(filePath){
+        const fs = require('fs'); //to work with file
+
+        const dicomBuffer = fs.readFileSync(filePath); //read DICOM file by binary
+
+        const response = await this.request.post(`${this.baseUrl}/instances`, {
+            headers: {
+                ...this.headers,
+                'Content-Type': 'application/dicom',
+            },
+            data: dicomBuffer,
+        });
+
+        return response;
+    }
 }
