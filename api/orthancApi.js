@@ -30,4 +30,18 @@ export class OrthancApi {
 
         return response;
     }
+
+    //get patient id list
+    async getPatients() {
+        return await this.request.get(`${this.baseUrl}/patients`, {
+            headers: this.headers,
+        })
+    }
+
+    //get patient by Id
+    async getPatient(patientId) {
+        return await this.request.get(`${this.baseUrl}/patients/${patientId}`, {
+            headers: this.headers,
+        })
+    }
 }
