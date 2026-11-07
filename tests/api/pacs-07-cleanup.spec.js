@@ -3,11 +3,13 @@ import { OrthancApi} from "../../api/orthancApi";
 import path from 'node:path';
 import fs from 'node:fs';
 import {execFileSync} from "node:child_process";
+import {OrthancCleanupHelper} from "../../helpers/orthancCleanupHelper";
+import {DicomTestDataFactory} from "../../factories/dicomTestDataFactory";
 
 function generateSyntheticDicom() {
     const scriptPath = path.resolve(
         __dirname,
-        '../../scripts/generate_pacs07_dicom.py'
+        '../../scripts/generate_synthetic_dicom.py'
     );
 
     const output = execFileSync(
@@ -25,24 +27,26 @@ function generateSyntheticDicom() {
     return match[1].trim();
 }
 
-test('PACS-07 - Cleanup test data', async ({request}) => {
+test('PACS-07 - Cleanup synthetic  test data', async ({request}) => {
     const orthancApi = new OrthancApi(request);
+    const cleanup = new OrthancCleanupHelper(orthancApi);
 
     //1. set up test data
-
-    let filePath;
+    let testData;
     let studyId;
-    let uploadedInstanceId;
-    let canDeleteStudy = false;
+    let deletionCompleted = false;
 
     try {
-        // Generate synthetic DICOM
-        filePath = generateSyntheticDicom();
-
-        expect(fs.existsSync(filePath)).toBe(true);
+        // Arrange
+        testData = DicomTestDataFactory.create({
+            scenario: 'pacs07',
+            patientId: 'PACS07_TEST',
+            patientName: 'PACS07^Synthetic',
+            studyDescription: 'PACS07 Cleanup Test',
+        });
 
         // Upload DICOM
-        const uploadResponse = await orthancApi.uploadDicom(filePath);
+        const uploadResponse = await orthancApi.uploadDicom(testData.filePath);
 
         expect(uploadResponse.status()).toBe(200);
 
@@ -51,18 +55,19 @@ test('PACS-07 - Cleanup test data', async ({request}) => {
         expect(uploadBody.Status).toBe('Success');
 
         studyId = uploadBody.ParentStudy;
-        uploadedInstanceId = uploadBody.ID;
+        const instanceId = uploadBody.ID;
 
         expect(studyId).toBeTruthy();
-        expect(uploadedInstanceId).toBeTruthy();
+        expect(instanceId).toBeTruthy();
 
         // Verify study before deletion
         const studyResponse = await orthancApi.getStudy(studyId);
         expect(studyResponse.status()).toBe(200);
 
         const study = await studyResponse.json();
-        expect(study.PatientMainDicomTags.PatientID).toBe('PACS07_TEST');
-        expect(study.MainDicomTags.StudyDescription).toBe('PACS07 Cleanup Test');
+        expect(study.PatientMainDicomTags.PatientID).toBe(testData.patientId);
+        expect(study.MainDicomTags.StudyInstanceUID).toBe(testData.studyInstanceUid);
+        expect(study.MainDicomTags.StudyDescription).toBe(testData.studyDescription);
 
         // STEP 4: Verify Study only contains our instance
         expect(study.Series).toHaveLength(1);
@@ -71,31 +76,23 @@ test('PACS-07 - Cleanup test data', async ({request}) => {
         expect(seriesResponse.status()).toBe(200);
 
         const series = await seriesResponse.json();
-        expect(series.Instances).toEqual([uploadedInstanceId]);
+        expect(series.Instances).toEqual([instanceId]);
 
-        // Đã xác nhận Study chỉ chứa instance vừa tạo
-        canDeleteStudy = true;
-
-        // delete Study
-        const deleteResponse = await orthancApi.deleteStudy(studyId);
-        expect(deleteResponse.status()).toBe(200);
-
-        //verify Study no longer exist
-        const verifyResponse = await orthancApi.getStudy(studyId);
-
-        expect(verifyResponse.status()).toBe(404);
-
-        console.log('PACS-07 cleanup successful:', studyId);
-
+        // Act + Assert: đây là hành vi chính của PACS-07
+        await cleanup.deleteStudyAndVerify(studyId);
+        deletionCompleted = true;
     } finally {
-        // ko tự động xóa Study nếu chưa xác nhận an toàn
-        if (!canDeleteStudy && studyId) {
-            console.warn('Study was not deleted:', studyId);
+        /*
+        * Nếu test lỗi trước bước DELETE chính,
+        * cố gắng dọn Study để tránh rác trên Orthanc.
+        *
+        * Nếu PACS-07 đã xóa và verify thành công,
+        * không cần gọi DELETE lần nữa.
+        */
+        if (!deletionCompleted) {
+            await cleanup.tryDeleteStudy(studyId);
         }
 
-        // Cleanup local temporary file
-        if (filePath && fs.existsSync(filePath)) {
-            fs.unlinkSync(filePath);
-        }
+        DicomTestDataFactory.removeLocalFile(testData);
     }
 });
