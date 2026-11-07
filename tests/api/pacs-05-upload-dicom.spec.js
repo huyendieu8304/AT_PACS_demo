@@ -1,21 +1,37 @@
 import {test, expect} from '@playwright/test';
-import  path from 'node:path';
 import {OrthancApi} from "../../api/orthancApi";
+import { DicomTestDataFactory } from "../../factories/dicomTestDataFactory.js";
+import { OrthancCleanupHelper } from "../../helpers/orthancCleanupHelper.js";
 
 test('PACS-05 - Upload Dicom', async ({request}) => {
     const orthancApi = new OrthancApi(request);
+    const cleanup = new OrthancCleanupHelper(orthancApi);
 
-    const filePath = path.resolve(__dirname, '../../test-data/dicom/CT_small.dcm');
+    let testData;
+    let studyId
 
-    const response = await orthancApi.uploadDicom(filePath);
-    expect(response.status()).toBe(200);
+    try {
+        testData = DicomTestDataFactory.create({
+            scenario: 'pacs05',
+            patientId: 'PACS05_TEST',
+            patientName: 'PACS05^Synthetic',
+            studyDescription: 'PACS05 Upload Test',
+        });
 
-    const body = await response.json();
+        const response = await orthancApi.uploadDicom(testData.filePath);
+        expect(response.status()).toBe(200);
 
-    // console.log('DICOM response body',body);
+        const body = await response.json();
 
-    expect(body).toHaveProperty('ID');
-    expect(body).toHaveProperty('Status');
+        // console.log('DICOM response body',body);
+        expect(body.Status).toBe('Success');
+        expect(body.ID).toBeTruthy();
+        expect(body.ParentStudy).toBeTruthy();
+        expect(body.ParentSeries).toBeTruthy();
 
-    expect(['Success', 'AlreadyStored']).toContain(body.Status);
+        studyId = body.ParentStudy;
+    } finally {
+        await cleanup.tryDeleteStudy(studyId);
+        DicomTestDataFactory.removeLocalFile(testData);
+    }
 })
