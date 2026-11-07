@@ -1,80 +1,60 @@
 import {test, expect} from "@playwright/test";
 import {OrthancApi} from "../../api/orthancApi";
+import { DicomTestDataFactory } from "../../factories/dicomTestDataFactory.js";
+import { OrthancCleanupHelper } from "../../helpers/orthancCleanupHelper.js";
 
 test('PACS-06 - Verify patient', async ({request}) => {
     const orthancApi = new OrthancApi(request);
+    const cleanup = new OrthancCleanupHelper(orthancApi);
 
-    //1 get patient list
-    const response = await orthancApi.getPatients();
-    expect(response.status()).toBe(200);
+    let testData;
+    let studyId;
 
-    const patientIds = await response.json();
-    console.log('Orthanc Patient IDs:', patientIds);
+    try {
+        // Arrange
+        testData = DicomTestDataFactory.create({
+            scenario: 'pacs06',
+            patientId: 'PACS06_TEST',
+            patientName: 'PACS06^Synthetic',
+            studyDescription: 'PACS06 Verification Test',
+        });
 
-    //find expected patient
-    let expectedPatient = null;
-    for (const patientId of patientIds) {
-        const patientResponse = await orthancApi.getPatient(patientId);
+        const uploadResponse = await orthancApi.uploadDicom(
+            testData.filePath
+        );
 
-        expect(patientResponse.status()).toBe(200);
+        expect(uploadResponse.status()).toBe(200);
 
-        const patient = await patientResponse.json();
-        // console.log(patient);
+        const uploadBody = await uploadResponse.json();
 
-        if (patient.MainDicomTags?.PatientID === '1CT1') {
-            expectedPatient = patient;
-            break;
-        }
-    }
+        expect(uploadBody.Status).toBe('Success');
 
-    console.log('Verified Patient:', expectedPatient);
-    //verify patient exists
-    expect(expectedPatient).not.toBeNull();
-    //verify patient information
-    expect(expectedPatient?.MainDicomTags?.PatientID).toBe('1CT1');
-    expect(expectedPatient?.MainDicomTags?.PatientName).toBe('CompressedSamples^CT1');
+        studyId = uploadBody.ParentStudy;
 
-
-    //get Study IDs belonging to patient
-    const studyIds = expectedPatient.Studies;
-
-    expect(studyIds.length).toBeGreaterThan(0);
-
-    //find expected study
-    let expectedStudy = null;
-    for (const studyId of studyIds) {
+        // Act
         const studyResponse = await orthancApi.getStudy(studyId);
+
         expect(studyResponse.status()).toBe(200);
         const study = await studyResponse.json();
-        // console.log(study);
 
-        if (study.MainDicomTags?.StudyDescription === 'e+1') {
-            expectedStudy = study;
-            break;
-        }
-    }
+        // Assert Patient
+        expect(study.PatientMainDicomTags.PatientID).toBe(testData.patientId);
+        expect(study.PatientMainDicomTags.PatientName).toBe(testData.patientName);
 
-    //Verify study
-    console.log('Verified Study:', expectedStudy);
-    expect(expectedStudy).not.toBeNull();
-    expect(expectedStudy?.MainDicomTags?.StudyDescription).toBe('e+1');
+        // Assert Study
+        expect(study.MainDicomTags.StudyDescription).toBe(testData.studyDescription);
+        expect(study.MainDicomTags.StudyInstanceUID).toBe(testData.studyInstanceUid);
+        expect(study.Series).toHaveLength(1);
 
-    //get Series IDs
-    const seriesIds = expectedStudy?.Series;
-
-    //verify modality
-    let foundCT = null;
-    for (const seriesId of seriesIds) {
-        const seriesResponse = await orthancApi.getSeries(seriesId);
+        // Assert Series
+        const seriesResponse = await orthancApi.getSeries(study.Series[0]);
         expect(seriesResponse.status()).toBe(200);
-
         const series = await seriesResponse.json();
-
-        if (series?.MainDicomTags?.Modality === 'CT'){
-            foundCT = true;
-            break;
-        }
+        expect(series.MainDicomTags.Modality).toBe(testData.modality);
+        expect(series.MainDicomTags.SeriesInstanceUID).toBe(testData.seriesInstanceUid);
+        expect(series.Instances).toHaveLength(1);
+    } finally {
+        await cleanup.tryDeleteStudy(studyId);
+        DicomTestDataFactory.removeLocalFile(testData);
     }
-
-    expect(foundCT).toBe(true);
 })
