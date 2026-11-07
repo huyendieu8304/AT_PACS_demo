@@ -56,4 +56,12 @@ export class OrthancApi {
             headers: this.headers,
         })
     }
+
+    async deleteStudy(orthancStudyId) {
+        return await this.request.delete(`${this.baseUrl}/studies/${orthancStudyId}`, {
+            headers: this.headers,
+        });
+    }
+
+
 }
