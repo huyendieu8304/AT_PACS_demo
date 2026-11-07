@@ -11,10 +11,10 @@ from pydicom.uid import (
 
 # Đường dẫn output
 output = (
-    Path(__file__).resolve().parent.parent
-    / "test-data"
-    / "dicom"
-    / "pacs07-cleanup.dcm"
+        Path(__file__).resolve().parent.parent
+        / "test-data"
+        / "dicom"
+        / "pacs07-cleanup.dcm"
 )
 
 output.parent.mkdir(parents=True, exist_ok=True)
@@ -74,3 +74,5 @@ print("Created:", output)
 print("Study UID:", ds.StudyInstanceUID)
 print("Series UID:", ds.SeriesInstanceUID)
 print("SOP UID:", ds.SOPInstanceUID)
+
+print(f"OUTPUT_FILE={output}")
