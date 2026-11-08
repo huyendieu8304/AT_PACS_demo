@@ -40,6 +40,62 @@ export const test = base.extend({
             }
         }
     },
+
+    //Fixture: Upload DICOM and provide Study
+    dicomStudy: async ({orthancApi, syntheticDicom}, use, testInfo) => {
+        const cleanup = new OrthancCleanupHelper(orthancApi);
+
+        let studyId;
+        let uploadBody;
+        let canCleanup = false;
+
+        try {
+            //SETUP: Upload Dicom
+            const response = await orthancApi.uploadDicom(
+                syntheticDicom.filePath
+            );
+
+            expect(response.status()).toBe(200);
+
+            uploadBody = await response.json();
+
+            expect(uploadBody.Status).toBe('Success');
+
+            studyId = uploadBody.ParentStudy;
+
+            expect(studyId).toBeTruthy();
+
+            expect(uploadBody.ID).toBeTruthy();
+
+            // Verify ownership before allowing cleanup
+            const studyResponse = await orthancApi.getStudy(studyId);
+            expect(studyResponse.status()).toBe(200);
+
+            const study = await studyResponse.json();
+            expect(study.MainDicomTags.StudyInstanceUID).toBe(syntheticDicom.studyInstanceUid);
+            expect(study.Series).toHaveLength(1);
+
+            const seriesResponse = await orthancApi.getSeries(study.Series[0]);
+            expect(seriesResponse.status()).toBe(200);
+
+            const series = await seriesResponse.json();
+            expect(series.Instances).toEqual([uploadBody.ID]);
+
+            canCleanup = true;
+
+            // Provide Study to testcase
+            await use({
+                studyId,
+                instanceId: uploadBody.ID,
+                testData: syntheticDicom,
+            });
+        } finally {
+            if (canCleanup && studyId) {
+                await cleanup.tryDeleteStudy(studyId);
+            } else if (studyId) {
+                console.warn(`Cleanup skipped: Study ${studyId} was not verified ass test-owned`);
+            }
+        }
     }
 });
 
