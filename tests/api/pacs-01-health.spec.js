@@ -1,9 +1,8 @@
-import { test, expect } from '@playwright/test';
-import { OrthancApi } from '../../api/orthancApi.js'
+import { test, expect } from '../../fixtures/pacsFixtures';
+// export { expect } from "@playwright/test";
 
-test('PACS-01 - Orthanc Health Check', async({request}) => {
+test('PACS-01 - Orthanc Health Check', async ({ orthancApi }) => {
 
-    const orthancApi = new OrthancApi(request);
     const response = await orthancApi.getSystemInfo();
     
     expect(response.ok()).toBeTruthy();
