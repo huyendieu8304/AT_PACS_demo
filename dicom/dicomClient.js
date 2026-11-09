@@ -13,8 +13,11 @@ import { promisify } from 'node:util';
 //util là module chứa các utilities của Node.js
 //promisify: util để chuyển đổi 1 hàm dùng callback -> hàm trả vềPromise
 
+import fs from 'node:fs';
+
 const execFileAsync = promisify(execFile);
 
+//Chạy DCMTK command.
 export class DicomClient{
     constructor(){
         this.host = 'localhost';
@@ -44,6 +47,42 @@ export class DicomClient{
                 stderr: error.stderr || '',
                 error: error.message,
             }
+        }
+    }
+
+    async store(filePath){
+        if (!fs.existsSync(filePath)){
+            throw new Error(`DICOM file not found: ${filePath}`);
+        }
+
+        const args = [
+            '-v',
+            '-aec',
+            this.aeTitle,
+            this.host,
+            this.port,
+            filePath,
+        ];
+
+        try {
+            const {stdout, stderr} = await execFileAsync('storescu', args, {
+                timeout: 3000, //30 seconds
+            });
+
+            return {
+                success: true,
+                exitCode: 0,
+                stdout,
+                stderr,
+            }
+        } catch(error){
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout: error.stdout || '',
+                stderr: error.stderr || '',
+                error: error.message,
+            };
         }
     }
 }
