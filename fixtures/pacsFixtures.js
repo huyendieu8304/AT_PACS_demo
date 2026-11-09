@@ -2,6 +2,7 @@ import { test as base, expect} from "@playwright/test";
 import { OrthancApi} from "../api/orthancApi";
 import {DicomTestDataFactory} from "../factories/dicomTestDataFactory";
 import {OrthancCleanupHelper} from "../helpers/orthancCleanupHelper";
+import {randomUUID} from "node:crypto";
 
 export const test = base.extend({
     // Fixture 1: Orthanc API Client
@@ -22,7 +23,8 @@ export const test = base.extend({
             //SET UP
             testData = DicomTestDataFactory.create({
                 scenario: 'synthetic',
-                patientId: `AUTO_${testInfo.workerIndex}_${testInfo.retry}`,
+                // patientId: `AUTO_${testInfo.workerIndex}_${testInfo.retry}`,
+                patientId: `AUTO_${randomUUID().replace(/-/g, '').slice(0, 12)}`,
                 patientName: 'Automation^Synthetic',
                 studyDescription: 'Synthetic DICOM Fixture Tests',
             });
