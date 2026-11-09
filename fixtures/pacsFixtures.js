@@ -3,6 +3,7 @@ import { OrthancApi} from "../api/orthancApi";
 import {DicomTestDataFactory} from "../factories/dicomTestDataFactory";
 import {OrthancCleanupHelper} from "../helpers/orthancCleanupHelper";
 import {randomUUID} from "node:crypto";
+import {DicomClient} from "../dicom/dicomClient";
 
 export const test = base.extend({
     // Fixture 1: Orthanc API Client
@@ -98,6 +99,13 @@ export const test = base.extend({
                 console.warn(`Cleanup skipped: Study ${studyId} was not verified ass test-owned`);
             }
         }
+    },
+
+    //Fixture: dicom client
+    dicomClient: async ({}, use) => {
+        const dicomClient = new DicomClient();
+
+        await use(dicomClient);
     }
 });
 
