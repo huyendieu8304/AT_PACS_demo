@@ -43,7 +43,7 @@ export const test = base.extend({
         }
     },
 
-    //Fixture: Upload DICOM and provide Study
+    //Fixture: Upload DICOM and provide Study, clean up generate test data in TEARDOWN
     dicomStudy: async ({orthancApi, syntheticDicom}, use, testInfo) => {
         const cleanup = new OrthancCleanupHelper(orthancApi);
 
