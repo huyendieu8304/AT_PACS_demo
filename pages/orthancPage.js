@@ -26,4 +26,11 @@ export class OrthancPage {
         expect(response).not.toBeNull();
         expect(response.status()).toBe(401);
     }
+
+    async verifyStudyVisible(patientId) {
+        //tìm phần tử có nội dung chính xác bằng Patient ID.
+        await expect(
+            this.page.getByText(patientId, {exact: true})
+        ).toBeVisible()
+    }
 }
