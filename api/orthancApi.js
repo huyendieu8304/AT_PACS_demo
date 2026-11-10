@@ -63,5 +63,32 @@ export class OrthancApi {
         });
     }
 
+    //tìm chính xác instance đã gửi
+    async findInstancesBySopUid(sopInstanceUid) {
+        return await this.request.post(`${this.baseUrl}/tools/find`, {
+            headers: {
+                ...this.headers,
+                'Content-Type': 'application/json',
+            },
+            data: {
+                Level: 'Instance',
+                Query: {
+                    SOPInstanceUID: sopInstanceUid,
+                }
+            }
+        });
+    }
+
+    //lấy thông tin chi tiết của instance đã lưu
+    async getInstance(orthancInstanceId) {
+        return await this.request.get(
+            `${this.baseUrl}/instances/${orthancInstanceId}`,
+            {
+                headers: this.headers,
+            }
+        );
+    }
+
+
 
 }
