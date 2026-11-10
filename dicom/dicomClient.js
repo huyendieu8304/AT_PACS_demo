@@ -23,6 +23,7 @@ export class DicomClient{
         this.host = 'localhost';
         this.port = '4242';
         this.aeTitle = 'ORTHANC'; //application entity title
+        this.callingAeTitle = 'PACS_TEST';
     }
 
     async echo() {
@@ -81,6 +82,64 @@ export class DicomClient{
                 exitCode: error.code,
                 stdout: error.stdout || '',
                 stderr: error.stderr || '',
+                error: error.message,
+            };
+        }
+    }
+
+    async findPatient(patientId) {
+        if (!patientId || typeof patientId !== 'string') {
+            throw new Error('patientId is required for C-FIND');
+        }
+
+        const args = [
+            '-v',
+            '-P',
+
+            '-aet',
+            this.callingAeTitle,
+            '-aec',
+            this.aeTitle,
+
+            '-k',
+            'QueryRetrieveLevel=PATIENT',
+
+            '-k',
+            `PatientID=${patientId}`,
+
+            '-k',
+            'PatientName',
+
+            this.host,
+            this.port,
+        ];
+
+        try {
+            const { stdout, stderr } = await execFileAsync(
+                'findscu',
+                args,
+                {
+                    timeout: 30000,
+                    windowsHide: true,
+                }
+            );
+
+            return {
+                success: true,
+                exitCode: 0,
+                stdout,
+                stderr,
+
+                // DCMTK thường ghi một phần output vào stderr.
+                output: `${stdout}\n${stderr}`,
+            };
+        } catch (error) {
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout: error.stdout || '',
+                stderr: error.stderr || '',
+                output: `${error.stdout || ''}\n${error.stderr || ''}`,
                 error: error.message,
             };
         }
