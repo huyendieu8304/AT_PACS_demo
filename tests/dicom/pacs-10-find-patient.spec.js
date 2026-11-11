@@ -13,13 +13,9 @@ test('PACS-10 - C-FIND Patient by Patient Id', async ({
     // DCMTK command completed successfully
     expect(result.success, result.error).toBe(true);
 
-    expect(result.output).toContain('Received Final Find Response (Success)');
+    expect(result.matches).toContainEqual({
+        patientId: testData.patientId,
+        patientName: testData.patientName,
+    });
 
-    //Lấy phần log phía sau dòng thông báo có matching response
-    const responseSection = result.output.split('Find Response: 1 (Pending)')[1];
-
-    expect(responseSection).toBeDefined();
-    expect(responseSection).toContain(testData.patientId);
-    expect(responseSection).toContain(testData.patientName);
-
-})
+});

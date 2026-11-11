@@ -14,6 +14,8 @@ import { promisify } from 'node:util';
 //promisify: util để chuyển đổi 1 hàm dùng callback -> hàm trả vềPromise
 
 import fs from 'node:fs';
+import {DicomResponseParser} from "../parsers/dicomResponseParser";
+import {parse} from "node:url";
 
 const execFileAsync = promisify(execFile);
 
@@ -124,14 +126,18 @@ export class DicomClient{
                 }
             );
 
+            const output = `${stdout}\n ${stderr}`;
+
+            const parsedOutput = DicomResponseParser.parseFindResponses(output);
+
             return {
-                success: true,
+                success: parsedOutput.success,
                 exitCode: 0,
                 stdout,
                 stderr,
-
                 // DCMTK thường ghi một phần output vào stderr.
-                output: `${stdout}\n${stderr}`,
+                output: output,
+                matches: parsedOutput.matches,
             };
         } catch (error) {
             return {
@@ -140,6 +146,7 @@ export class DicomClient{
                 stdout: error.stdout || '',
                 stderr: error.stderr || '',
                 output: `${error.stdout || ''}\n${error.stderr || ''}`,
+                matches: [],
                 error: error.message,
             };
         }
