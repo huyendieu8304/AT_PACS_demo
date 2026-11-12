@@ -358,4 +358,81 @@ export class DicomClient{
         }
     }
 
+    async findStudiesByAccessionNumber(accessionNumber) {
+        if (
+            !accessionNumber ||
+            typeof accessionNumber !== 'string'
+        ) {
+            throw new Error('accessionNumber is required');
+        }
+
+        const args = [
+            '-v',
+            '-S',
+
+            '-aet',
+            this.callingAeTitle,
+
+            '-aec',
+            this.aeTitle,
+
+            '-k',
+            'QueryRetrieveLevel=STUDY',
+
+            // Matching key
+            '-k',
+            `AccessionNumber=${accessionNumber}`,
+
+            // Return keys
+            '-k',
+            'PatientID',
+
+            '-k',
+            'StudyInstanceUID',
+
+            '-k',
+            'StudyDescription',
+
+            '-k',
+            'StudyDate',
+
+            this.host,
+            this.port,
+        ];
+
+        try {
+            const { stdout, stderr } = await execFileAsync(
+                'findscu',
+                args,
+                {
+                    timeout: 30000,
+                    windowsHide: true,
+                }
+            );
+
+            const output = `${stdout}\n${stderr}`;
+
+            const parsed =
+                DicomResponseParser.parseStudyFindResponses(output);
+
+            return {
+                success: parsed.success,
+                exitCode: 0,
+                stdout,
+                stderr,
+                output,
+                matches: parsed.matches,
+            };
+        } catch (error) {
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout: error.stdout || '',
+                stderr: error.stderr || '',
+                output: `${error.stdout || ''}\n${error.stderr || ''}`,
+                matches: [],
+                error: error.message,
+            };
+        }
+    }
 }
