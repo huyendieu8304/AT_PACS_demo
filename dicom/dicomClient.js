@@ -90,143 +90,41 @@ export class DicomClient{
     }
 
     async findPatient(patientId) {
-        if (!patientId || typeof patientId !== 'string') {
-            throw new Error('patientId is required for C-FIND');
-        }
+        return this.executeFind({
+            queryRoot: 'PATIENT',
+            queryLevel: 'PATIENT',
 
-        const args = [
-            '-v',
-            '-P',
+            matchingKeys: {
+                PatientID: patientId,
+            },
 
-            '-aet',
-            this.callingAeTitle,
-            '-aec',
-            this.aeTitle,
+            returnKeys: [
+                'PatientName',
+            ],
 
-            '-k',
-            'QueryRetrieveLevel=PATIENT',
-
-            '-k',
-            `PatientID=${patientId}`,
-
-            '-k',
-            'PatientName',
-
-            this.host,
-            this.port,
-        ];
-
-        try {
-            const { stdout, stderr } = await execFileAsync(
-                'findscu',
-                args,
-                {
-                    timeout: 30000,
-                    windowsHide: true,
-                }
-            );
-
-            const output = `${stdout}\n ${stderr}`;
-
-            const parsedOutput = DicomResponseParser.parsePatientFindResponses(output);
-
-            return {
-                success: parsedOutput.success,
-                exitCode: 0,
-                stdout,
-                stderr,
-                // DCMTK thường ghi một phần output vào stderr.
-                output: output,
-                matches: parsedOutput.matches,
-            };
-        } catch (error) {
-            return {
-                success: false,
-                exitCode: error.code,
-                stdout: error.stdout || '',
-                stderr: error.stderr || '',
-                output: `${error.stdout || ''}\n${error.stderr || ''}`,
-                matches: [],
-                error: error.message,
-            };
-        }
+            parser: (output) =>
+                DicomResponseParser.parsePatientFindResponses(output),
+        });
     }
 
     async findStudy(studyInstanceUid) {
-        if (!studyInstanceUid || typeof studyInstanceUid !== 'string') {
-            throw new Error('studyInstanceUid is required for C-FIND');
-        }
+        return this.executeFind({
+            queryRoot: 'STUDY',
+            queryLevel: 'STUDY',
 
-        const args = [
-            '-v',
+            matchingKeys: {
+                StudyInstanceUID: studyInstanceUid,
+            },
 
-            // Study Root Query/Retrieve Model
-            '-S',
+            returnKeys: [
+                'PatientID',
+                'StudyDescription',
+                'StudyDate',
+            ],
 
-            '-aet',
-            this.callingAeTitle,
-
-            '-aec',
-            this.aeTitle,
-
-            '-k',
-            'QueryRetrieveLevel=STUDY',
-
-            // Matching key
-            '-k',
-            `StudyInstanceUID=${studyInstanceUid}`,
-
-            // Return keys
-            '-k',
-            'PatientID',
-
-            '-k',
-            'StudyDescription',
-
-            '-k',
-            'StudyDate',
-
-            this.host,
-            this.port,
-        ];
-        try {
-            const {stdout, stderr} = await execFileAsync(
-                'findscu',
-                args,
-                {
-                    timeout: 30000,
-                    windowsHide: true,
-                }
-            );
-
-            const output = `${stdout}\n${stderr}`;
-
-            const parsed =
-                DicomResponseParser.parseStudyFindResponses(output);
-
-            return {
-                success: parsed.success,
-                exitCode: 0,
-                stdout,
-                stderr,
-                output,
-                matches: parsed.matches,
-            };
-        } catch (error) {
-            const stdout = error.stdout || '';
-            const stderr = error.stderr || '';
-            const output = `${stdout}\n${stderr}`;
-
-            return {
-                success: false,
-                exitCode: error.code,
-                stdout,
-                stderr,
-                output,
-                matches: [],
-                error: error.message,
-            };
-        }
+            parser: (output) =>
+                DicomResponseParser.parseStudyFindResponses(output),
+        });
     }
 
     // store multiple .dcm file
@@ -286,89 +184,65 @@ export class DicomClient{
     }
 
     async findStudiesByPatientId(patientId) {
-        if (!patientId || typeof patientId !== 'string') {
-            throw new Error('patientId is required');
-        }
+        return this.executeFind({
+            queryRoot: 'STUDY',
+            queryLevel: 'STUDY',
 
-        const args = [
-            '-v',
-            '-S', //root : study
+            matchingKeys: {
+                PatientID: patientId,
+            },
 
-            '-aet',
-            this.callingAeTitle,
+            returnKeys: [
+                'StudyInstanceUID',
+                'StudyDescription',
+                'StudyDate',
+            ],
 
-            '-aec',
-            this.aeTitle,
-
-            '-k',
-            'QueryRetrieveLevel=STUDY',
-
-            // Matching key
-            '-k',
-            `PatientID=${patientId}`,
-
-            // Return keys
-            '-k',
-            'StudyInstanceUID',
-
-            '-k',
-            'StudyDescription',
-
-            '-k',
-            'StudyDate',
-
-            this.host,
-            this.port,
-        ];
-
-        try {
-            const { stdout, stderr } = await execFileAsync(
-                'findscu',
-                args,
-                {
-                    timeout: 30000,
-                    windowsHide: true,
-                }
-            );
-
-            const output = `${stdout}\n${stderr}`;
-
-            const parsed =
-                DicomResponseParser.parseStudyFindResponses(output);
-
-            return {
-                success: parsed.success,
-                exitCode: 0,
-                stdout,
-                stderr,
-                output,
-                matches: parsed.matches,
-            };
-
-        } catch (error) {
-            return {
-                success: false,
-                exitCode: error.code,
-                stdout: error.stdout || '',
-                stderr: error.stderr || '',
-                output: `${error.stdout || ''}\n${error.stderr || ''}`,
-                matches: [],
-                error: error.message,
-            };
-        }
+            parser: (output) =>
+                DicomResponseParser.parseStudyFindResponses(output),
+        });
     }
 
     async findStudiesByAccessionNumber(accessionNumber) {
-        if (
-            !accessionNumber ||
-            typeof accessionNumber !== 'string'
-        ) {
-            throw new Error('accessionNumber is required');
+        return this.executeFind({
+            queryRoot: 'STUDY',
+            queryLevel: 'STUDY',
+
+            matchingKeys: {
+                AccessionNumber: accessionNumber,
+            },
+
+            returnKeys: [
+                'PatientID',
+                'StudyInstanceUID',
+                'StudyDescription',
+                'StudyDate',
+            ],
+
+            parser: (output) =>
+                DicomResponseParser.parseStudyFindResponses(output),
+        });
+    }
+
+    async executeFind({
+                          queryRoot = 'STUDY',
+                          queryLevel = 'STUDY',
+                          matchingKeys = {},
+                          returnKeys = [],
+                          parser,
+                      }) {
+        if (!['PATIENT', 'STUDY'].includes(queryRoot)) {
+            throw new Error(`Unsupported query root: ${queryRoot}`);
+        }
+
+        if (typeof parser !== 'function') {
+            throw new Error('A C-FIND response parser is required');
         }
 
         const args = [
             '-v',
-            '-S',
+
+            queryRoot === 'PATIENT' ? '-P' : '-S',
 
             '-aet',
             this.callingAeTitle,
@@ -377,29 +251,32 @@ export class DicomClient{
             this.aeTitle,
 
             '-k',
-            'QueryRetrieveLevel=STUDY',
-
-            // Matching key
-            '-k',
-            `AccessionNumber=${accessionNumber}`,
-
-            // Return keys
-            '-k',
-            'PatientID',
-
-            '-k',
-            'StudyInstanceUID',
-
-            '-k',
-            'StudyDescription',
-
-            '-k',
-            'StudyDate',
-
-            this.host,
-            this.port,
+            `QueryRetrieveLevel=${queryLevel}`,
         ];
 
+        // STEP 1: Add matching keys
+        for (const [key, value] of Object.entries(matchingKeys)) {
+            if (value === undefined || value === null || value === '') {
+                throw new Error(`Invalid matching key: ${key}`);
+            }
+
+            args.push('-k', `${key}=${value}`);
+        }
+
+        // STEP 2: Add return keys
+        for (const key of returnKeys) {
+            // Tránh ghi đè matching key bằng giá trị rỗng.
+            if (Object.hasOwn(matchingKeys, key)) {
+                continue;
+            }
+
+            args.push('-k', key);
+        }
+
+        // STEP 3: Add connection information
+        args.push(this.host, String(this.port));
+
+        // STEP 4: Execute DCMTK
         try {
             const { stdout, stderr } = await execFileAsync(
                 'findscu',
@@ -407,13 +284,14 @@ export class DicomClient{
                 {
                     timeout: 30000,
                     windowsHide: true,
+                    maxBuffer: 10 * 1024 * 1024,
                 }
             );
 
             const output = `${stdout}\n${stderr}`;
 
-            const parsed =
-                DicomResponseParser.parseStudyFindResponses(output);
+            // STEP 5: Parse response
+            const parsed = parser(output);
 
             return {
                 success: parsed.success,
@@ -423,10 +301,11 @@ export class DicomClient{
                 output,
                 matches: parsed.matches,
             };
+
         } catch (error) {
             return {
                 success: false,
-                exitCode: error.code,
+                exitCode: error.code ?? null,
                 stdout: error.stdout || '',
                 stderr: error.stderr || '',
                 output: `${error.stdout || ''}\n${error.stderr || ''}`,
