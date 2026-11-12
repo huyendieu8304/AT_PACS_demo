@@ -15,11 +15,12 @@ test('PAC-11 - C-FIND Study by Study Instance UID', async ({
 
     //Exactly one Study should use the UID
     expect(result.matches).toHaveLength(1);
-    expect(result.matches[0]).toEqual({
-        patientId: testData.patientId,
-        studyInstanceUid: testData.studyInstanceUid,
-        studyDescription: testData.studyDescription,
-        // studyDate: expect.stringMatching(/^\d{8}$/),
-        studyDate: testData.studyDate,
-    })
+    expect(result.matches[0]).toEqual(expect.objectContaining({
+            patientId: testData.patientId,
+            studyInstanceUid: testData.studyInstanceUid,
+            studyDescription: testData.studyDescription,
+            // studyDate: expect.stringMatching(/^\d{8}$/),
+            studyDate: testData.studyDate,
+        })
+    );
 })

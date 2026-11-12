@@ -20,10 +20,12 @@ test('PACS-11 - C-FIND Study by Patient ID', async ({
     ).toBe(true);
 
     // ASSERT: Matching Study returned
-    expect(result.matches).toContainEqual({
-        patientId: testData.patientId,
-        studyInstanceUid: testData.studyInstanceUid,
-        studyDescription: testData.studyDescription,
-        studyDate: testData.studyDate,
-    });
+    expect(result.matches).toContainEqual(
+        expect.objectContaining({
+            patientId: testData.patientId,
+            studyInstanceUid: testData.studyInstanceUid,
+            studyDescription: testData.studyDescription,
+            studyDate: testData.studyDate,
+        })
+    );
 });

@@ -100,6 +100,7 @@ export class DicomResponseParser {
             studyInstanceUid: '0020,000d',
             studyDescription: '0008,1030',
             studyDate: '0008,0020',
+            accessionNumber: '0008,0050',
         });
     }
 
