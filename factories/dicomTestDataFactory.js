@@ -9,6 +9,7 @@ export class DicomTestDataFactory {
             patientId,
             patientName,
             studyDescription,
+            accessionNumber,
         } = options;
 
         if (!scenario) {
@@ -32,22 +33,31 @@ export class DicomTestDataFactory {
             '../scripts/generate_synthetic_dicom.py'
         );
 
+        const args = [
+            scriptPath,
+            '--scenario',
+            scenario,
+            '--patient-id',
+            patientId,
+            '--patient-name',
+            patientName,
+            '--study-description',
+            studyDescription,
+        ];
+
+        if (accessionNumber) {
+            args.push(
+                '--accession-number',
+                accessionNumber
+            );
+        }
+
         let output;
 
         try {
-            output = execFileSync(
+            output =  execFileSync(
                 'python',
-                [
-                    scriptPath,
-                    '--scenario',
-                    scenario,
-                    '--patient-id',
-                    patientId,
-                    '--patient-name',
-                    patientName,
-                    '--study-description',
-                    studyDescription,
-                ],
+                args,
                 {
                     encoding: 'utf8',
                     windowsHide: true,

@@ -19,12 +19,21 @@ def parse_arguments():
     parser.add_argument("--patient-id", required=True)
     parser.add_argument("--patient-name", required=True)
     parser.add_argument("--study-description", required=True)
+    parser.add_argument(
+        "--accession-number",
+        required=False,
+        default=None,
+    )
 
     return parser.parse_args()
 
 
 def main():
     args = parse_arguments()
+    accession_number = (
+            args.accession_number
+            or f"ACC{uuid.uuid4().hex[:12].upper()}"
+    )
 
     project_root = Path(__file__).resolve().parent.parent
     output_directory = project_root / "test-data" / "dicom" / "generated"
@@ -63,6 +72,8 @@ def main():
     dataset.StudyTime = now.strftime("%H%M%S")
     dataset.StudyID = args.scenario.upper()
 
+    dataset.AccessionNumber = accession_number
+
     # Series
     dataset.SeriesInstanceUID = series_uid
     dataset.SeriesNumber = 1
@@ -96,6 +107,7 @@ def main():
         "studyInstanceUid": study_uid,
         "seriesInstanceUid": series_uid,
         "sopInstanceUid": sop_instance_uid,
+        "accessionNumber": accession_number,
     }
 
     # JavaScript sẽ đọc dòng JSON này.
