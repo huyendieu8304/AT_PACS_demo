@@ -91,6 +91,7 @@ def main():
         "patientId": args.patient_id,
         "patientName": args.patient_name,
         "studyDescription": args.study_description,
+        "studyDate": dataset.StudyDate,
         "modality": "CT",
         "studyInstanceUid": study_uid,
         "seriesInstanceUid": series_uid,

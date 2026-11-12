@@ -152,80 +152,80 @@ export class DicomClient{
         }
     }
 
-    // findStudy(studyInstanceUid) {
-    //     if (!studyInstanceUid || typeof studyInstanceUid !== 'string') {
-    //         throw new Error('studyInstanceUid is required for C-FIND');
-    //     }
-    //
-    //     const args = [
-    //         '-v',
-    //
-    //         // Study Root Query/Retrieve Model
-    //         '-S',
-    //
-    //         '-aet',
-    //         this.callingAeTitle,
-    //
-    //         '-aec',
-    //         this.aeTitle,
-    //
-    //         '-k',
-    //         'QueryRetrieveLevel=STUDY',
-    //
-    //         // Matching key
-    //         '-k',
-    //         `StudyInstanceUID=${studyInstanceUid}`,
-    //
-    //         // Return keys
-    //         '-k',
-    //         'PatientID',
-    //
-    //         '-k',
-    //         'StudyDescription',
-    //
-    //         '-k',
-    //         'StudyDate',
-    //
-    //         this.host,
-    //         this.port,
-    //     ];
-    //     try {
-    //         const {stdout, stderr} = await execFileAsync(
-    //             'findscu',
-    //             args,
-    //             {
-    //                 timeout: 30000,
-    //                 windowsHide: true,
-    //             }
-    //         );
-    //
-    //         const output = `${stdout}\n${stderr}`;
-    //
-    //         const parsed =
-    //             DicomResponseParser.parseStudyFindResponses(output);
-    //
-    //         return {
-    //             success: parsed.success,
-    //             exitCode: 0,
-    //             stdout,
-    //             stderr,
-    //             output,
-    //             matches: parsed.matches,
-    //         };
-    //     } catch (error) {
-    //         const stdout = error.stdout || '';
-    //         const stderr = error.stderr || '';
-    //         const output = `${stdout}\n${stderr}`;
-    //
-    //         return {
-    //             success: false,
-    //             exitCode: error.code,
-    //             stdout,
-    //             stderr,
-    //             output,
-    //             matches: [],
-    //             error: error.message,
-    //         };
-    //     }
-    // }
+    async findStudy(studyInstanceUid) {
+        if (!studyInstanceUid || typeof studyInstanceUid !== 'string') {
+            throw new Error('studyInstanceUid is required for C-FIND');
+        }
+
+        const args = [
+            '-v',
+
+            // Study Root Query/Retrieve Model
+            '-S',
+
+            '-aet',
+            this.callingAeTitle,
+
+            '-aec',
+            this.aeTitle,
+
+            '-k',
+            'QueryRetrieveLevel=STUDY',
+
+            // Matching key
+            '-k',
+            `StudyInstanceUID=${studyInstanceUid}`,
+
+            // Return keys
+            '-k',
+            'PatientID',
+
+            '-k',
+            'StudyDescription',
+
+            '-k',
+            'StudyDate',
+
+            this.host,
+            this.port,
+        ];
+        try {
+            const {stdout, stderr} = await execFileAsync(
+                'findscu',
+                args,
+                {
+                    timeout: 30000,
+                    windowsHide: true,
+                }
+            );
+
+            const output = `${stdout}\n${stderr}`;
+
+            const parsed =
+                DicomResponseParser.parseStudyFindResponses(output);
+
+            return {
+                success: parsed.success,
+                exitCode: 0,
+                stdout,
+                stderr,
+                output,
+                matches: parsed.matches,
+            };
+        } catch (error) {
+            const stdout = error.stdout || '';
+            const stderr = error.stderr || '';
+            const output = `${stdout}\n${stderr}`;
+
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout,
+                stderr,
+                output,
+                matches: [],
+                error: error.message,
+            };
+        }
+    }
 }
