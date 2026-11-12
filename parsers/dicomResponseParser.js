@@ -82,7 +82,9 @@ export class DicomResponseParser {
 
         const match = text.match(regex);
 
-        return match ? match[1].trim() : null;
+        return match
+            ? match[1].replace(/\0+$/g, '').trim()
+            : null;
     }
 
     static parsePatientFindResponses(output) {

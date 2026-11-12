@@ -285,4 +285,77 @@ export class DicomClient{
         }
     }
 
+    async findStudiesByPatientId(patientId) {
+        if (!patientId || typeof patientId !== 'string') {
+            throw new Error('patientId is required');
+        }
+
+        const args = [
+            '-v',
+            '-S', //root : study
+
+            '-aet',
+            this.callingAeTitle,
+
+            '-aec',
+            this.aeTitle,
+
+            '-k',
+            'QueryRetrieveLevel=STUDY',
+
+            // Matching key
+            '-k',
+            `PatientID=${patientId}`,
+
+            // Return keys
+            '-k',
+            'StudyInstanceUID',
+
+            '-k',
+            'StudyDescription',
+
+            '-k',
+            'StudyDate',
+
+            this.host,
+            this.port,
+        ];
+
+        try {
+            const { stdout, stderr } = await execFileAsync(
+                'findscu',
+                args,
+                {
+                    timeout: 30000,
+                    windowsHide: true,
+                }
+            );
+
+            const output = `${stdout}\n${stderr}`;
+
+            const parsed =
+                DicomResponseParser.parseStudyFindResponses(output);
+
+            return {
+                success: parsed.success,
+                exitCode: 0,
+                stdout,
+                stderr,
+                output,
+                matches: parsed.matches,
+            };
+
+        } catch (error) {
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout: error.stdout || '',
+                stderr: error.stderr || '',
+                output: `${error.stdout || ''}\n${error.stderr || ''}`,
+                matches: [],
+                error: error.message,
+            };
+        }
+    }
+
 }
