@@ -89,6 +89,22 @@ export class OrthancApi {
         );
     }
 
-
+    async findStudiesByUid(studyInstanceUid) {
+        return await this.request.post(
+            `${this.baseUrl}/tools/find`,
+            {
+                headers: {
+                    ...this.headers,
+                    'Content-Type': 'application/json',
+                },
+                data: {
+                    Level: 'Study',
+                    Query: {
+                        StudyInstanceUID: studyInstanceUid,
+                    },
+                },
+            }
+        );
+    }
 
 }

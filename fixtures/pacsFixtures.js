@@ -106,7 +106,72 @@ export const test = base.extend({
         const dicomClient = new DicomClient();
 
         await use(dicomClient);
-    }
+    },
+
+    completeStudyData: async ({}, use) => {
+        let testData;
+
+        try {
+            // SETUP
+            testData = DicomTestDataFactory.createCompleteStudy();
+
+            console.log('Created Complete Study:', testData.studyInstanceUid);
+
+            await use(testData);
+
+        } finally {
+            // TEARDOWN
+            if (testData) {
+                DicomTestDataFactory.removeCompleteStudy(testData);
+            }
+        }
+    },
+
+    studyCleanup: async ({ orthancApi }, use) => {
+        const cleanup = new OrthancCleanupHelper(orthancApi);
+
+        const studies = new Map();
+
+        const manager = {
+            register(studyId, expectedStudyUid) {
+                if (!studyId || !expectedStudyUid) {
+                    throw new Error('Study ID and expected Study UID are required');
+                }
+                studies.set(studyId, expectedStudyUid);
+            },
+        };
+
+        try {
+            await use(manager);
+        } finally {
+            for (const [studyId, expectedUid] of studies) {
+                try {
+                    const response = await orthancApi.getStudy(studyId);
+                    if (response.status() === 404) {
+                        continue;
+                    }
+
+                    if (response.status() !== 200) {
+                        console.warn(`Cleanup skipped: GET Study returned ${response.status()}`);
+                        continue;
+                    }
+
+                    const study = await response.json();
+
+                    if (study.MainDicomTags?.StudyInstanceUID !== expectedUid) {
+                        console.warn(`Cleanup skipped: Study UID mismatch for ${studyId}`);
+                        continue;
+                    }
+
+                    // Chỉ sử dụng trên Orthanc local dành riêng cho test.
+                    await cleanup.deleteStudyAndVerify(studyId);
+
+                } catch (error) {
+                    console.warn(`Cleanup failed for ${studyId}: ${error.message}`);
+                }
+            }
+        }
+    },
 });
 
 export {expect}

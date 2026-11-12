@@ -93,4 +93,54 @@ export class DicomTestDataFactory {
         }
     }
 
+    static createCompleteStudy(){
+        const scriptPath = path.resolve( __dirname, '../scripts/generate_complete_study.py');
+
+        const output = execFileSync(
+            'python',
+            [scriptPath],
+            {
+                encoding: 'utf8',
+                windowsHide: true,
+            }
+        );
+
+        const testData = JSON.parse(output.trim());
+
+        if (!Array.isArray(testData.files) || testData.files.length !== 6) {
+            throw new Error('Complete Study generator must create 6 DICOM files');
+        }
+
+        for (const filePath of testData.files) {
+            if (!fs.existsSync(filePath)) {
+                throw new Error(`DICOM file not found: ${filePath}`);
+            }
+        }
+
+        return testData;
+    }
+
+    static removeCompleteStudy(testData) {
+        if (!testData?.outputDirectory) {
+            return;
+        }
+
+        const generatedRoot = path.resolve(__dirname, '../test-data/dicom/generated');
+
+        const target = path.resolve(testData.outputDirectory);
+
+        // Chỉ cho phép xóa thư mục PACS-10 do generator tạo.
+        if (
+            path.dirname(target) !== generatedRoot ||
+            !path.basename(target).startsWith('pacs10-')
+        ) {
+            throw new Error(`Unsafe cleanup directory: ${target}`);
+        }
+
+        fs.rmSync(target, {
+            recursive: true,
+            force: true,
+        });
+    }
+
 }

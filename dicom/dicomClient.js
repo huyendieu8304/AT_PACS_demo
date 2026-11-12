@@ -228,4 +228,61 @@ export class DicomClient{
             };
         }
     }
+
+    // store multiple .dcm file
+    async storeStudy(filePaths) {
+        const fs = require('fs');
+
+        if (
+            !Array.isArray(filePaths) ||
+            filePaths.length === 0
+        ) {
+            throw new Error('storeStudy requires at least one DICOM file');
+        }
+
+        for (const filePath of filePaths) {
+            if (!fs.existsSync(filePath)) {
+                throw new Error(`DICOM file not found: ${filePath}`);
+            }
+        }
+
+        const args = [
+            '-v',
+            '-aec',
+            this.aeTitle,
+            this.host,
+            this.port,
+            ...filePaths,
+        ];
+
+        try {
+            const { stdout, stderr } = await execFileAsync(
+                'storescu',
+                args,
+                {
+                    timeout: 60000,
+                    windowsHide: true,
+                    maxBuffer: 10 * 1024 * 1024,
+                }
+            );
+
+            return {
+                success: true,
+                exitCode: 0,
+                stdout,
+                stderr,
+                output: `${stdout}\n${stderr}`,
+            };
+        } catch (error) {
+            return {
+                success: false,
+                exitCode: error.code,
+                stdout: error.stdout || '',
+                stderr: error.stderr || '',
+                output: `${error.stdout || ''}\n${error.stderr || ''}`,
+                error: error.message,
+            };
+        }
+    }
+
 }
