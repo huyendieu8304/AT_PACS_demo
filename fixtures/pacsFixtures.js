@@ -5,6 +5,9 @@ import {OrthancCleanupHelper} from "../helpers/orthancCleanupHelper";
 import {randomUUID} from "node:crypto";
 import {DicomClient} from "../dicom/dicomClient";
 
+import {remote} from "webdriverio";
+import {WeasisApp} from "../pages/weasisApp";
+
 export const test = base.extend({
     // Fixture 1: Orthanc API Client
     orthancApi: async ({request}, use) => {
@@ -169,6 +172,38 @@ export const test = base.extend({
                 } catch (error) {
                     console.warn(`Cleanup failed for ${studyId}: ${error.message}`);
                 }
+            }
+        }
+    },
+
+    weasisApp: async ({}, use) => {
+        let driver;
+
+        try {
+            // SETUP: Launch Weasis through Appium
+            driver = await remote({
+                protocol: 'http',
+                hostname: '127.0.0.1',
+                port: 4723,
+                path: '/',
+
+                capabilities: {
+                    platformName: 'Windows',
+                    'appium:automationName': 'Windows',
+                    'appium:app': 'C:\\Program Files\\Weasis\\Weasis.exe',
+                    'appium:deviceName': 'WindowsPC',
+                },
+            });
+
+            console.log('Weasis Appium session:', driver.sessionId);
+
+            const weasisApp = new WeasisApp(driver);
+
+            await use(weasisApp);
+        } finally {
+            // TEARDOWN: Close Appium session
+            if (driver) {
+                await driver.deleteSession();
             }
         }
     },
