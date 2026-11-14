@@ -1,4 +1,7 @@
 import {expect} from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+
 
 export class WeasisApp {
     constructor(driver) {
@@ -131,4 +134,26 @@ export class WeasisApp {
 
         expect(source).toContain('IsModal="True"');
     }
+
+    async captureScreenshot() {
+        return await this.driver.takeScreenshot();
+    }
+
+    async saveScreenshot(filePath) {
+        const screenshot = await this.driver.takeScreenshot();
+
+        const absolutePath = path.resolve(filePath);
+
+        fs.mkdirSync(path.dirname(absolutePath), {
+            recursive: true,
+        });
+
+        fs.writeFileSync(
+            absolutePath,
+            Buffer.from(screenshot, 'base64')
+        );
+
+        return absolutePath;
+    }
+
 }
