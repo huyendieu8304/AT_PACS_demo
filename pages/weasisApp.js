@@ -133,13 +133,12 @@ export class WeasisApp {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    async clickImportDicomIcon(){
+        await this.clickRelative(60, 35);
+    }
+
     async openQueryRetrieve() {
-        await this.clickFileMenu();
-
-        await this.clickImportMenu();
-
-        await this.wait(2000);
-        await this.clickDicomMenu();
+        await this.clickImportDicomIcon();
         // Chọn DICOM Query/Retrieve.
         // await new Promise(resolve => setTimeout(resolve, 2000));
         await this.waitForImportDicom();
@@ -197,5 +196,20 @@ export class WeasisApp {
         console.log('File menu elements:', elements.length);
 
         return elements.length;
+    }
+
+    async verifyQueryRetrieveDisplayed() {
+        const dialog = await this.waitForImportDicom();
+
+        // Verify dialog exists
+        expect(await dialog.isExisting()).toBe(true);
+
+        // Verify dialog is displayed
+        expect(await dialog.isDisplayed()).toBe(true);
+
+        // Verify dialog is enabled
+        expect(await dialog.isEnabled()).toBe(true);
+
+        console.log('Import DICOM dialog is displayed');
     }
 }

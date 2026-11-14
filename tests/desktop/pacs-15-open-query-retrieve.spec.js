@@ -2,7 +2,7 @@ import { test } from "../../fixtures/pacsFixtures";
 
 test('PACS-15 - Open Query/Retrieve', async ({
                                                  weasisApp,
-                                             }) => {
+                                             }, testInfo) => {
     // STEP 1: Verify Weasis launched
     await weasisApp.verifyLaunched();
 
@@ -11,7 +11,15 @@ test('PACS-15 - Open Query/Retrieve', async ({
     // STEP 2: Open Query/Retrieve
     await weasisApp.openQueryRetrieve();
 
-    // STEP 3: Verify Import DICOM dialog
-    // await new Promise(resolve => setTimeout(resolve, 2000));
-    await weasisApp.verifyImportDicomDisplayed();
+    // Step 3: Verify dialog displayed
+    await weasisApp.verifyQueryRetrieveDisplayed();
+
+    // STEP 4: Capture screenshot using Appium
+    const screenshot = await weasisApp.driver.takeScreenshot();
+
+    // STEP 5: Attach screenshot to Playwright report
+    await testInfo.attach('PACS-15 Query Retrieve', {
+        body: Buffer.from(screenshot, 'base64'),
+        contentType: 'image/png',
+    });
 });
