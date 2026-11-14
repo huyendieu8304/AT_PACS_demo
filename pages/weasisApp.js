@@ -66,4 +66,50 @@ export class WeasisApp {
         });
     }
 
+    async clickFileMenu() {
+        await this.clickRelative(35, 20);
+    }
+
+    async clickImportMenu() {
+        await this.clickRelative(80, 70);
+    }
+
+    async clickDicomMenu() {
+        await this.clickRelative(225, 75);
+    }
+
+    async openDicomImport() {
+        await this.clickFileMenu();
+        await this.clickImportMenu();
+
+        // Chọn DICOM trong submenu.
+        await this.clickDicomMenu();
+    }
+
+    async selectQueryRetrieve() {
+        await this.clickRelative(300, 285);
+    }
+
+    async openQueryRetrieve() {
+        await this.clickFileMenu();
+
+        // await new Promise(resolve => setTimeout(resolve, 2000));
+        await this.clickImportMenu();
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        await this.clickDicomMenu();
+        // Chọn DICOM Query/Retrieve.
+        // await new Promise(resolve => setTimeout(resolve, 2000));
+        await this.selectQueryRetrieve();
+    }
+
+    async verifyImportDicomDisplayed() {
+        const source = await this.driver.getPageSource();
+
+        expect(source).toContain('Name="Import DICOM"');
+
+        expect(source).toContain('ClassName="SunAwtDialog"');
+
+        expect(source).toContain('IsModal="True"');
+    }
 }
