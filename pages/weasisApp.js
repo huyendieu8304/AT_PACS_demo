@@ -100,7 +100,26 @@ export class WeasisApp {
         await this.clickDicomMenu();
         // Chọn DICOM Query/Retrieve.
         // await new Promise(resolve => setTimeout(resolve, 2000));
+        await this.waitForImportDicom();
         await this.selectQueryRetrieve();
+    }
+
+    async waitForImportDicom(timeout = 10000) {
+        await expect.poll(
+            async () => {
+                const source = await this.driver.getPageSource();
+
+                return (
+                    source.includes('Name="Import DICOM"') &&
+                    source.includes('ClassName="SunAwtDialog"')
+                );
+            },
+            {
+                timeout,
+                intervals: [300, 500, 1000],
+                message: 'Waiting for Import DICOM dialog',
+            }
+        ).toBe(true);
     }
 
     async verifyImportDicomDisplayed() {
