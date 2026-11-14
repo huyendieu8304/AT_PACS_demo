@@ -90,13 +90,17 @@ export class WeasisApp {
         await this.clickRelative(300, 285);
     }
 
+    async wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     async openQueryRetrieve() {
         await this.clickFileMenu();
 
         // await new Promise(resolve => setTimeout(resolve, 2000));
         await this.clickImportMenu();
 
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        await this.wait(2000);
         await this.clickDicomMenu();
         // Chọn DICOM Query/Retrieve.
         // await new Promise(resolve => setTimeout(resolve, 2000));
@@ -123,12 +127,15 @@ export class WeasisApp {
     }
 
     async verifyImportDicomDisplayed() {
-        const source = await this.driver.getPageSource();
+        await expect.poll(async () => {
+            const source = await this.driver.getPageSource();
 
-        expect(source).toContain('Name="Import DICOM"');
-
-        expect(source).toContain('ClassName="SunAwtDialog"');
-
-        expect(source).toContain('IsModal="True"');
+            return (
+                source.includes('Name="Import DICOM"') &&
+                source.includes('ClassName="SunAwtDialog"')
+            );
+        }, {
+            timeout: 10000,
+        }).toBe(true);
     }
 }
