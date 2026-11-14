@@ -10,3 +10,9 @@ test('Inspect Weasis UI', async ({ weasisApp }) => {
 
     expect(source.length).toBeGreaterThan(0);
 });
+
+test('Check File menu locator', async ({ weasisApp }) => {
+    const count = await weasisApp.inspectFileMenu();
+
+    console.log('Found:', count);
+});

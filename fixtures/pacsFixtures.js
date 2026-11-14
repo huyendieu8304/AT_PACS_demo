@@ -190,7 +190,8 @@ export const test = base.extend({
                 capabilities: {
                     platformName: 'Windows',
                     'appium:automationName': 'Windows',
-                    'appium:app': 'C:\\Program Files\\Weasis\\Weasis.exe',
+                    // 'appium:app': 'C:\\Program Files\\Weasis\\Weasis.exe',
+                    'appium:app': 'D:\\Weasis-JAB-Lab\\Weasis\\Weasis.exe',
                     'appium:deviceName': 'WindowsPC',
                 },
             });
