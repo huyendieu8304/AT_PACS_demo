@@ -3,5 +3,18 @@ import { test, expect } from "../../fixtures/pacsFixtures"
 test('PACS-14 - Launch Weasis', async ({
                                            weasisApp
                                        }) => {
-    await weasisApp.verifyLaunched()
+    await weasisApp.verifyLaunched();
+
+    const source = await weasisApp.driver.getPageSource();
+
+    console.log(source);
+
+    const fileMenu = await weasisApp.driver.$(
+        '//*[@Name="File"]'
+    );
+
+    console.log(
+        'File menu exists:',
+        await fileMenu.isExisting()
+    );
 });
