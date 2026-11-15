@@ -212,4 +212,18 @@ export class WeasisApp {
 
         console.log('Import DICOM dialog is displayed');
     }
+
+    async openImportDialogByKeyboard() {
+        await this.driver.keys(['Control', 'i']);
+
+        const dialog = await this.driver.$(
+            '//Window[@Name="Import DICOM"]'
+        );
+
+        await dialog.waitForExist({
+            timeout: 10000,
+        });
+
+        return dialog;
+    }
 }

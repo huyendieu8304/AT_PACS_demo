@@ -18,3 +18,14 @@ test('PACS-14 - Launch Weasis', async ({
         await fileMenu.isExisting()
     );
 });
+
+test('Test Ctrl+I opens Import DICOM', async ({
+                                                  weasisApp,
+                                              }) => {
+    await weasisApp.verifyLaunched();
+
+    const dialog =
+        await weasisApp.openImportDialogByKeyboard();
+
+    expect(await dialog.isDisplayed()).toBe(true);
+});
