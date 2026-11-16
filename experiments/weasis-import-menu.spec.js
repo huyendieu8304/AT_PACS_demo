@@ -1,4 +1,4 @@
-const { test } = require('../../fixtures/pacsFixtures');
+const { test } = require('../fixtures/pacsFixtures');
 
 test('Open Weasis Import menu', async ({ weasisApp }) => {
 

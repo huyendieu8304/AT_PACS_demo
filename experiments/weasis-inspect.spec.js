@@ -1,4 +1,4 @@
-const { test, expect } = require('../../fixtures/pacsFixtures');
+const { test, expect } = require('../fixtures/pacsFixtures');
 
 test('Inspect Weasis UI', async ({ weasisApp }) => {
     await weasisApp.verifyLaunched();
