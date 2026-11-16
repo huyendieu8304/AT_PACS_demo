@@ -2,17 +2,25 @@ import { test } from "../../fixtures/pacsFixtures";
 
 test('PACS-15 - Open Query/Retrieve', async ({
                                                  weasisApp,
+                                                 logger,
+                                                 desktopEvidence,
                                              }, testInfo) => {
     // STEP 1: Verify Weasis launched
-    await weasisApp.verifyLaunched();
+    await logger.step('Verify Weasis launched', async () => {
+        await weasisApp.verifyLaunched();
+    });
 
     await new Promise(resolve => setTimeout(resolve, 9000));
 
     // STEP 2: Open Query/Retrieve
-    await weasisApp.openQueryRetrieve();
+    await logger.step('Open Query/Retrieve', async () => {
+        await weasisApp.openQueryRetrieve();
+    });
 
     // Step 3: Verify dialog displayed
-    await weasisApp.verifyQueryRetrieveDisplayed();
+    await logger.step('Verify Query/Retrieve displayed', async () => {
+        await weasisApp.verifyQueryRetrieveDisplayed();
+    });
 
     // STEP 4: Capture screenshot using Appium
     const screenshot = await weasisApp.driver.takeScreenshot();

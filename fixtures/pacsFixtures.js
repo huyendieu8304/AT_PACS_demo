@@ -8,6 +8,10 @@ import {DicomClient} from "../dicom/dicomClient";
 import {remote} from "webdriverio";
 import {WeasisApp} from "../pages/weasisApp";
 
+import { TestLogger } from "../helpers/testLogger";
+import { EvidenceHelper } from "../helpers/evidenceHelper";
+
+
 export const test = base.extend({
     // Fixture 1: Orthanc API Client
     orthancApi: async ({request}, use) => {
@@ -208,6 +212,107 @@ export const test = base.extend({
             }
         }
     },
+
+    logger: async ({}, use, testInfo) => {
+        const testName = testInfo.title;
+
+        const testPath = testInfo.file.toLowerCase();
+
+        let layer = 'COMMON';
+
+        if (testPath.includes('dicom')) {
+            layer = 'DICOM';
+        } else if (testPath.includes('desktop')) {
+            layer = 'DESKTOP';
+        } else if (testPath.includes('web')) {
+            layer = 'WEB';
+        } else if (testPath.includes('api')) {
+            layer = 'API';
+        }
+
+        const logger = new TestLogger(
+            testName,
+            layer
+        );
+
+        logger.info('TEST START');
+
+        try {
+            await use(logger);
+
+        } finally {
+            logger.info('TEST END', {
+                status: testInfo.status,
+                expectedStatus: testInfo.expectedStatus,
+            });
+
+            await EvidenceHelper.attachJson(
+                testInfo,
+                'Execution Log',
+                logger.getLogs()
+            );
+        }
+    },
+
+    //desktopEvidence không cần được gọi trực tiếp
+    // chỉ cần khai báo trong fixture dependencies
+    desktopEvidence: async (
+        { weasisApp, logger },
+        use,
+        testInfo
+    ) => {
+
+        await use();
+
+        if (testInfo.status !== testInfo.expectedStatus) {
+
+            logger.error('Desktop test failed', {
+                status: testInfo.status,
+            });
+
+            const driver = weasisApp.driver;
+
+            try {
+                await EvidenceHelper.attachDesktopScreenshot(
+                    testInfo,
+                    driver
+                );
+            } catch (error) {
+                logger.error('Cannot capture screenshot', {
+                    error: error.message,
+                });
+            }
+
+            try {
+                await EvidenceHelper.attachPageSource(
+                    testInfo,
+                    driver
+                );
+            } catch (error) {
+                logger.error('Cannot capture page source', {
+                    error: error.message,
+                });
+            }
+
+            try {
+                const title = await driver.getTitle();
+
+                await EvidenceHelper.attachJson(
+                    testInfo,
+                    'Application State',
+                    {
+                        title,
+                        sessionId: driver.sessionId,
+                    }
+                );
+            } catch (error) {
+                logger.error('Cannot capture application state', {
+                    error: error.message,
+                });
+            }
+        }
+    },
+
 });
 
 export {expect}
